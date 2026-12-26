@@ -7,37 +7,37 @@ const {temperature_2m:t,weather_code:c,is_day:day,apparent_temperature:f,relativ
 if (![t,c,day,f,h,w].every(Number.isFinite)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(time)) throw Error('Invalid weather data');
 // Open-Meteo WMO codes. Each row maps to the description and the existing raster icon.
 const conditions = {
-   0: ['Clear sky', day ? 0 : 1],
-   1: ['Mostly clear', day ? 2 : 1],
-   2: ['Partly cloudy', day ? 3 : 4],
-   3: ['Overcast', 4],
-  45: ['Fog', 5],
-  48: ['Rime fog', 5],
-  51: ['Light drizzle', day ? 6 : 7],
-  53: ['Moderate drizzle', day ? 6 : 7],
-  55: ['Dense drizzle', day ? 6 : 7],
-  56: ['Light freezing drizzle', 7],
-  57: ['Dense freezing drizzle', 7],
-  61: ['Light rain', 7],
-  63: ['Moderate rain', 7],
-  65: ['Heavy rain', 7],
-  66: ['Light freezing rain', 7],
-  67: ['Heavy freezing rain', 7],
-  71: ['Light snowfall', 8],
-  73: ['Moderate snowfall', 8],
-  75: ['Heavy snowfall', 8],
-  77: ['Snow grains', 8],
-  80: ['Light rain showers', 7],
-  81: ['Moderate rain showers', 7],
-  82: ['Violent rain showers', 7],
-  85: ['Light snow showers', 8],
-  86: ['Heavy snow showers', 8],
-  95: ['Thunderstorm', 9],
-  96: ['Thunderstorm with light hail', 9],
-  97: ['Heavy thunderstorm', 9],
-  99: ['Thunderstorm with heavy hail', 9]
+   0: ['Despejado', day ? 0 : 1],
+   1: ['Mayormente despejado', day ? 2 : 1],
+   2: ['Parcialmente nublado', day ? 3 : 4],
+   3: ['Cubierto', 4],
+  45: ['Niebla', 5],
+  48: ['Niebla con escarcha', 5],
+  51: ['Llovizna leve', day ? 6 : 7],
+  53: ['Llovizna moderada', day ? 6 : 7],
+  55: ['Llovizna intensa', day ? 6 : 7],
+  56: ['Llovizna helada leve', 7],
+  57: ['Llovizna helada intensa', 7],
+  61: ['Lluvia leve', 7],
+  63: ['Lluvia moderada', 7],
+  65: ['Lluvia intensa', 7],
+  66: ['Lluvia helada leve', 7],
+  67: ['Lluvia helada intensa', 7],
+  71: ['Nevada leve', 8],
+  73: ['Nevada moderada', 8],
+  75: ['Nevada intensa', 8],
+  77: ['Nieve granulada', 8],
+  80: ['Chaparrones leves', 7],
+  81: ['Chaparrones moderados', 7],
+  82: ['Chaparrones intensos', 7],
+  85: ['Chaparrones de nieve leves', 8],
+  86: ['Chaparrones de nieve intensos', 8],
+  95: ['Tormenta eléctrica', 9],
+  96: ['Tormenta con granizo leve', 9],
+  97: ['Tormenta fuerte', 9],
+  99: ['Tormenta con granizo intenso', 9]
 };
-const [label,icon] = conditions[c] ?? ['Condition unavailable', null];
+const [label,icon] = conditions[c] ?? ['Sin datos', null];
 const minutes = value => Number(value.slice(11,13))*60+Number(value.slice(14,16));
 const sunset = forecast.daily?.sunset?.[0];
 const dusk = day && sunset && minutes(time) >= minutes(sunset)-55;
@@ -72,8 +72,10 @@ if (icon !== null) image('art/'+icon+'.png',22,108,132);
 text('Montevideo',43,44,47);
 text('UY',380,61,24,'#91e5ff');
 text(Math.round(t)+'°C',168,106,90);
-text(label,44,235,label.length > 24 ? 34 : 38);
-text('Feels like '+Math.round(f)+'°C',46,303,28,'#e6faff',false);
-text('Humidity '+h+'%    •    Wind '+Math.round(w)+' km/h',46,348,27,'#e6faff',false);
+const lines = [85,86].includes(c) ? ['Chaparrones de',label.slice(15)] :
+  [96,99].includes(c) ? ['Tormenta con',label.slice(13)] : [label];
+lines.forEach((line,i)=>text(line,44,lines.length>1 ? 228+38*i : 235,line.length>20 ? 35 : 38));
+text('Sensación térmica '+Math.round(f)+'°C',46,lines.length>1 ? 317 : 303,28,'#e6faff',false);
+text('Humedad '+h+'%  •  Viento '+Math.round(w)+' km/h',46,lines.length>1 ? 361 : 348,27,'#e6faff',false);
 cmd.push('-strip','-set','comment','scenes='+history.join(','),'-define','png:include-chunk=tEXt','PNG24:montevideo.png');
 execFileSync('convert',cmd);
