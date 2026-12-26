@@ -1,0 +1,46 @@
+name: Clima de Montevideo
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
+  push:
+    paths:
+      - 'art/**'
+      - 'weather.mjs'
+      - '.github/workflows/clima.yml'
+
+permissions:
+  contents: write
+concurrency:
+  group: clima
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar fuentes e imágenes
+        run: |
+          if ! command -v convert >/dev/null || ! test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf; then
+            sudo apt-get update -qq
+            sudo apt-get install -y imagemagick fonts-dejavu-core
+          fi
+      - name: Consultar Open-Meteo y generar el PNG
+        run: |
+          node weather.mjs
+          test "$(identify -format '%wx%h' montevideo.png)" = "1000x460"
+      - name: Publicar y mostrar el código de AniList
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add montevideo.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Actualizar el tiempo de Montevideo'
+            git push
+          fi
+          echo "### Código para AniList" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          echo "[img400(https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/montevideo.png)](https://github.com/$GITHUB_REPOSITORY)" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
