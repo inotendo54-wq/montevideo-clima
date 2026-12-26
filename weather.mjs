@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const url='https://api.open-meteo.com/v1/forecast?latitude=-34.9033&longitude=-56.1882&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=sunset&forecast_days=1&timezone=America%2FMontevideo';
 const forecast=JSON.parse(execFileSync('curl',['--fail','--silent','--show-error','--max-time','25','--retry','3',url]));
@@ -58,7 +59,8 @@ let choices=pool.filter(n=>!history.includes(n));
 if (!choices.length) choices=pool.filter(n=>n!==history[0]);
 const scene=choices[Math.floor(Math.random()*choices.length)];
 history=[scene,...history].slice(0,pool.length-1);
-const background='fondos/'+String(scene).padStart(2,'0')+'.jpg';
+const photo=String(scene).padStart(2,'0')+'.jpg';
+const background=existsSync(photo)?photo:'fondos/'+photo;
 const nightGrade=!day && group!=='night' && scene!==25 && scene!==19 ?
   ['-modulate','64,83','-fill','#122755','-colorize','25%'] : [];
 const cmd=[background,...nightGrade,'-resize','1000x460^','-gravity','Center','-extent','1000x460','-gravity','NorthWest','(','-size','460x800','gradient:#051425fb-#05142500','-rotate','-90','-channel','A','-gamma','1.5','+channel',')','-composite'];
