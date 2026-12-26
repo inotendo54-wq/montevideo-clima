@@ -54,16 +54,55 @@ try {
  const saved=execFileSync('identify',['-quiet','-format','%c','montevideo.png'],{encoding:'utf8',stdio:['ignore','pipe','ignore']});
  if(/^scenes=\d+(,\d+)*$/.test(saved)) history=saved.slice(7).split(',').map(Number);
 } catch {}
-const pool=sets[group];
+// Elegir primero por fenómeno, luego por luz, viento y sensación térmica.
+function suitableScenes() {
+  switch (group) {
+    case 'sun':
+      if (f < 18) return [1,4,5];
+      if (f >= 27) return [1,2,3];
+      break;
+    case 'clouds':
+      if (c === 3) return [8,9];
+      return f >= 24 ? [6,7] : [6,7,9];
+    case 'dusk':
+      if (f < 18 || w >= 30) return [10,12];
+      break;
+    case 'night':
+      if (w >= 30) return [14,16];
+      if (f < 15) return [14,15];
+      if (w < 18) return [14,15,17];
+      break;
+    case 'fog':
+      if (!day || f < 12) return [18,19];
+      if (f >= 20) return [18,20];
+      break;
+    case 'rain':
+      if ([55,57,63,65,67,81,82].includes(c)) return [23,24];
+      if (w >= 30) return [21,22];
+      break;
+    case 'storm':
+      if (w >= 35) return [26,27];
+      break;
+  }
+  return sets[group];
+}
+const pool=suitableScenes();
 let choices=pool.filter(n=>!history.includes(n));
-if (!choices.length) choices=pool.filter(n=>n!==history[0]);
+if (!choices.length) choices=[...history].reverse().filter(n=>pool.includes(n) && n!==history[0]).slice(0,1);
 const scene=choices[Math.floor(Math.random()*choices.length)];
-history=[scene,...history].slice(0,pool.length-1);
+history=[scene,...history].slice(0,sets[group].length-1);
 const photo=String(scene).padStart(2,'0')+'.jpg';
 const background=existsSync(photo)?photo:'fondos/'+photo;
 const nightGrade=!day && group!=='night' && scene!==25 && scene!==19 ?
   ['-modulate','64,83','-fill','#122755','-colorize','25%'] : [];
-const cmd=[background,...nightGrade,'-resize','1000x460^','-gravity','Center','-extent','1000x460','-gravity','NorthWest','(','-size','460x800','gradient:#051425fb-#05142500','-rotate','-90','-channel','A','-gamma','1.5','+channel',')','-composite'];
+// Granizo sobre la foto, antes de añadir el degradado y las letras.
+const hail=[96,99].includes(c) ? [
+  '(', '-size','1000x460','xc:black','-seed',String(scene),'+noise','Random',
+  '-channel','R','-separate','+channel','-threshold',c===99?'99.91%':'99.96%',
+  '-morphology','Dilate','Disk:1','-motion-blur','0x1.5+108',
+  '-evaluate','multiply','0.8',')','-compose','Screen','-composite','-compose','Over'
+] : [];
+const cmd=[background,...nightGrade,...hail,'-resize','1000x460^','-gravity','Center','-extent','1000x460','-gravity','NorthWest','(','-size','460x800','gradient:#051425fb-#05142500','-rotate','-90','-channel','A','-gamma','1.5','+channel',')','-composite'];
 function text(str,x,y,size,color='white',bold=true){
  cmd.push('-font','/usr/share/fonts/truetype/dejavu/DejaVuSans'+(bold?'-Bold':'')+'.ttf','-pointsize',String(size),'-fill',color,'-annotate','+'+x+'+'+y,str);
 }
