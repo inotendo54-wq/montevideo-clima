@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const url='https://api.open-meteo.com/v1/forecast?latitude=-34.9033&longitude=-56.1882&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=America%2FMontevideo';
 const forecast=JSON.parse(execFileSync('curl',['--fail','--silent','--show-error','--max-time','25','--retry','3',url]));
@@ -59,7 +60,8 @@ const fresh=pool.filter(i=>!history.includes(i));
 const scene=fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:history.slice().reverse().find(id=>pool.includes(id));
 history=[scene,...history.filter(i=>i!==scene)].slice(0,120);
 // Cada JPG contiene dos vistas de 1000 × 460, una encima de la otra.
-const background='paisajes/'+String(Math.ceil(scene/2)).padStart(2,'0')+'.jpg';
+const file=String(Math.ceil(scene/2)).padStart(2,'0')+'.jpg';
+const background=existsSync('paisajes/'+file)?'paisajes/'+file:file;
 const offset=scene%2===1?0:460;
 const grade=(levels,color,pct)=>['-modulate',levels,'-fill',color,'-colorize',pct+'%'];
 const nightGrade=!day?(['night','over'].includes(group)||[25,26].includes(scene)?[]:grade('64,83','#122755',23)):
